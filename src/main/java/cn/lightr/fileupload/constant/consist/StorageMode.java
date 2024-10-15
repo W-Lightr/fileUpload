@@ -8,4 +8,5 @@ package cn.lightr.fileupload.constant.consist;
 public class StorageMode {
     public static final String LOCAL = "local";
     public static final String MINIO = "minio";
+    public static final String AWSS3 = "awss3";
 }

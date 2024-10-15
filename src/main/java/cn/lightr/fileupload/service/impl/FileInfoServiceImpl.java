@@ -3,6 +3,7 @@ package cn.lightr.fileupload.service.impl;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.IdUtil;
+import cn.lightr.fileupload.constant.consist.StorageMode;
 import cn.lightr.fileupload.constant.enums.FileConstant;
 import cn.lightr.fileupload.mapper.FileInfoMapper;
 import cn.lightr.fileupload.model.entity.FileChunk;
@@ -10,6 +11,7 @@ import cn.lightr.fileupload.model.entity.FileInfo;
 import cn.lightr.fileupload.model.file.FileChunkUpload;
 import cn.lightr.fileupload.model.vo.CheckFileChunkUploadVO;
 import cn.lightr.fileupload.model.vo.FileChunkUploadVO;
+import cn.lightr.fileupload.model.vo.ResponseString;
 import cn.lightr.fileupload.service.intf.IFileInfoService;
 import cn.lightr.fileupload.storage.StorageProcessor;
 import cn.lightr.fileupload.utils.UFileUtil;
@@ -17,6 +19,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.servlet.http.HttpServletResponse;
@@ -35,7 +38,8 @@ import java.util.stream.Collectors;
  */
 @Service
 public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> implements IFileInfoService {
-
+    @Value("${storage.mode}")
+    private String storageMode;
     @Autowired
     StorageProcessor storageProcessor;
     @Autowired
@@ -97,7 +101,7 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
             chunk.setChunkNumber(fileChunkUpload.getChunkNumber());
             chunk.setIdentifier(fileChunkUpload.getIdentifier());
             chunk.setRealPath(filePath);
-            chunk.setCreateUser(1L);
+            chunk.setCreateUser("admin");
             chunk.setId(IdUtil.simpleUUID());
             fileChunkService.save(chunk);
             // 查看所有分片是否上传完成
@@ -110,7 +114,8 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
 
     }
 
-    public void mergeChunks(String filename, String identifier, Long totalSize, Long userId) {
+    public FileInfo mergeChunks(String filename, String identifier, Long totalSize, String userId) {
+        FileInfo fileInfo = new FileInfo();
         //查询分片信息
         List<FileChunk> fileChunks = fileChunkService.list(new QueryWrapper<FileChunk>().eq(FileChunk.IDENTIFIER, identifier));
         if (CollectionUtils.isNotEmpty(fileChunks)){
@@ -128,14 +133,15 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
                 throw new RuntimeException("合并失败");
             }
             //构建文件信息保存到数据库
-            FileInfo fileInfo = new FileInfo();
             fileInfo.setFileId(IdUtil.simpleUUID()); // 文件主键
             fileInfo.setFileTransferName(FileNameUtil.getName(FileUtil.file(filePath))); // 保存后文件名称
             fileInfo.setRealPath(filePath); // 文件真实存储路径
             fileInfo.setFileSize(totalSize+""); // 文件大小byte
             fileInfo.setFileSizeDesc(UFileUtil.getFileSizeDesc(totalSize)); // 文件大小字符串描述
             fileInfo.setFileSourceName(filename);
-            fileInfo.setFilePreviewContentType(UFileUtil.getContentType(filePath));
+            if (!StorageMode.AWSS3.equals(storageMode)){
+                fileInfo.setFilePreviewContentType(UFileUtil.getContentType(filePath));
+            }
             fileInfo.setIdentifier(identifier);
             fileInfo.setCreateUserId(userId);
             fileInfo.setCreateUserName("system");
@@ -151,6 +157,7 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
                 throw new RuntimeException("保存文件失败");
             }
         }
+        return fileInfo;
     }
 
     public void download(String fileId, HttpServletResponse response) throws IOException {
@@ -167,5 +174,21 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         UFileUtil.addCorsResponseHeader(response);
         InputStream stream = storageProcessor.download(fileInfo.getIdentifier(), fileInfo.getRealPath());
         UFileUtil.writeStreamToStreamNormal(stream, response.getOutputStream());
+    }
+
+    //删除
+    public boolean delete(String fileId) throws IOException {
+        //查询文件信息
+        QueryWrapper<FileInfo> wrapper = new QueryWrapper<>();
+        wrapper.eq(FileInfo.FILE_ID, fileId);
+        FileInfo file = getOne(wrapper);
+        //逻辑删除该文件
+        FileInfo fileInfo = new FileInfo();
+        fileInfo.setFileId(fileId);
+        fileInfo.setDeleteFlag(1);
+        boolean b = updateById(fileInfo);
+        //删除文件
+        storageProcessor.delete(file.getIdentifier(), file.getRealPath());
+        return b;
     }
 }

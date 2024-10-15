@@ -54,7 +54,8 @@ public class LocalStorageProcessor implements StorageProcessor {
 
     @Override
     public void delete(String cacheKey, String filePath) throws IOException {
-
+        //删除文件
+        UFileUtil.delete(filePath);
     }
 
     /**

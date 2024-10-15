@@ -50,7 +50,8 @@ public class MinioStorageProcessor implements StorageProcessor {
 
     @Override
     public void delete(String cacheKey, String filePath) throws IOException {
-
+        //删除
+        minioUtil.delete(minioUtil.bucketName, filePath);
     }
 
     /**

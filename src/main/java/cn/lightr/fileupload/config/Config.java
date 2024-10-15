@@ -1,6 +1,7 @@
 package cn.lightr.fileupload.config;
 
 import cn.lightr.fileupload.constant.consist.StorageMode;
+import cn.lightr.fileupload.storage.AWSS3StorageProcessor;
 import cn.lightr.fileupload.storage.LocalStorageProcessor;
 import cn.lightr.fileupload.storage.MinioStorageProcessor;
 import cn.lightr.fileupload.storage.StorageProcessor;
@@ -77,6 +78,9 @@ public class Config {
         }
         if (StorageMode.LOCAL.equalsIgnoreCase(storageMode)) {
             storageProcessor = new LocalStorageProcessor();
+        }
+        if (StorageMode.AWSS3.equalsIgnoreCase(storageMode)) {
+            storageProcessor = new AWSS3StorageProcessor();
         }
         // 默认使用本地存储
         if (storageProcessor == null){

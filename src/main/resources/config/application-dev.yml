@@ -10,10 +10,10 @@ spring:
     # Druid配置
     type: com.alibaba.druid.pool.DruidDataSource
     druid:
-      driver-class-name: com.mysql.cj.jdbc.Driver
-      username: root
-      password: root
-      url: jdbc:mysql://127.0.0.1:3306/fileUpload?useUnicode=true&useSSL=false&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      driver-class-name: org.postgresql.Driver
+      username: qzz_jgpt
+      password: Founder#123
+      url: jdbc:postgresql://172.18.113.99:5432/qzz_dxhd?currentSchema=dxhdab
       max-active: 20
       initial-size: 1
       max-wait: 60000
@@ -33,11 +33,19 @@ spring:
 
 minio:
   bucketName: lightr
-  endpoint: http://192.168.1.12:9000
+  endpoint: http://172.18.113.98:9000
   accessKey: admin
   secretKey: Founder#123
-storage: # 存储方式 minio local
-  mode: local
+s3:
+  accessKey: YHHZ7Z3WHG016G6GUXGP
+  secretKey: PsuMqAu1r6oZImepXimGvSEjGYi1MNfWUhpS3X7Y
+  bucketName: devtest
+  maxConnections: 3000
+  endPoint: 83.3.4.206:8060
+
+storage: # 存储方式 minio local awss3
+  mode: minio
+
 # mybatis
 mybatis:
   mapper-locations: classpath:/mapper/*/*.xml

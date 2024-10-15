@@ -96,6 +96,24 @@
             <artifactId>minio</artifactId>
             <version>8.5.9</version>
         </dependency>
+        <!--S3-->
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-java-sdk</artifactId>
+            <version>1.11.584</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.com.vastdata</groupId>
+            <artifactId>vastbase-jdbc</artifactId>
+            <version>2.4p_2022093016</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>cn.com.vastdata</groupId>
+                    <artifactId>vbapi</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
     </dependencies>
     <dependencyManagement>
         <dependencies>
