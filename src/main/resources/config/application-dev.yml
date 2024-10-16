@@ -44,7 +44,7 @@ s3:
   endPoint: 83.3.4.206:8060
 
 storage: # 存储方式 minio local awss3
-  mode: minio
+  mode: local
 
 # mybatis
 mybatis:

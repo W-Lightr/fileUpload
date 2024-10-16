@@ -283,4 +283,23 @@ public class UFileUtil {
         }
     }
 
+    /**
+     * stream转字节数组
+     * @param inputStream
+     * @return
+     * @throws IOException
+     */
+    public static byte[] convert(InputStream inputStream) throws IOException {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        byte[] buffer = new byte[1024]; // 创建缓冲区
+        int length;
+
+        // 读取输入流并写入到 ByteArrayOutputStream
+        while ((length = inputStream.read(buffer)) != -1) {
+            outputStream.write(buffer, 0, length);
+        }
+
+        return outputStream.toByteArray(); // 转换为 byte[]
+    }
+
 }

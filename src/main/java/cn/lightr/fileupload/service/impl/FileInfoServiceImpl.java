@@ -20,9 +20,13 @@ import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -160,8 +164,17 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         return fileInfo;
     }
 
-    public void download(String fileId, HttpServletResponse response) throws IOException {
-        FileInfo fileInfo = getById(fileId);
+    public void download(String fileId,String dxccid, HttpServletResponse response) throws IOException {
+        FileInfo fileInfo = null;
+        if (fileId != null && fileInfo==null){
+            fileInfo = getById(fileId);
+        }
+        if (dxccid != null && fileInfo==null){
+            QueryWrapper<FileInfo> wrapper = new QueryWrapper<>();
+            wrapper.eq(FileInfo.REAL_PATH, dxccid);
+            wrapper.eq(FileInfo.DELETE_FLAG,0);
+            fileInfo = getOne(wrapper);
+        }
         if (fileInfo == null){
             throw new RuntimeException("文件不存在");
         }
@@ -174,6 +187,32 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         UFileUtil.addCorsResponseHeader(response);
         InputStream stream = storageProcessor.download(fileInfo.getIdentifier(), fileInfo.getRealPath());
         UFileUtil.writeStreamToStreamNormal(stream, response.getOutputStream());
+    }
+
+    public ResponseEntity<byte[]> getFileByteStream(String fileId,String dxccid, HttpServletResponse response) throws IOException {
+        FileInfo fileInfo = null;
+        if (fileId != null && fileInfo==null){
+            fileInfo = getById(fileId);
+        }
+        if (dxccid != null && fileInfo==null){
+            QueryWrapper<FileInfo> wrapper = new QueryWrapper<>();
+            wrapper.eq(FileInfo.REAL_PATH, dxccid);
+            wrapper.eq(FileInfo.DELETE_FLAG,0);
+            fileInfo = getOne(wrapper);
+        }
+        if (fileInfo == null){
+            throw new RuntimeException("文件不存在");
+        }
+
+        // 添加跨域头
+        UFileUtil.addCorsResponseHeader(response);
+        InputStream stream = storageProcessor.download(fileInfo.getIdentifier(), fileInfo.getRealPath());
+        byte[] fileContent = UFileUtil.convert(stream);
+        stream.close(); // 关闭流
+        return ResponseEntity.ok()
+                .header(FileConstant.CONTENT_DISPOSITION_STR, "attachment; filename=\"" + fileInfo.getFileSourceName() + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(fileContent);
     }
 
     //删除
