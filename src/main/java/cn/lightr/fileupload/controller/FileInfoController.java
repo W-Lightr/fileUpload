@@ -77,8 +77,8 @@ public class FileInfoController {
     }
     //删除文件
     @PostMapping("delete")
-    public ResponseString delete(String fileId) throws IOException {
-        return new ResponseString(fileInfoService.delete(fileId),null);
+    public ResponseString delete(String fileId,String realPath) throws IOException {
+        return new ResponseString(fileInfoService.delete(fileId,realPath),null);
     }
 
     @GetMapping("download")
